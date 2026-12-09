@@ -1,3 +1,5 @@
 # Test dependencies (installed on top of requirements-api.txt).
 pytest
 pytest-cov
+# Open-data cohort extraction (services/open_cohorts.py, build_open_cohorts.py) and its tests; the service does not need it.
+pandas>=2.2

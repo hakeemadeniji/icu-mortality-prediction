@@ -71,6 +71,9 @@ def snapshot_from_row(row: Dict[str, str]) -> Tuple[Dict[str, Any], int]:
     temp = _worst_deviation(_f(row, "temperature_min"), _f(row, "temperature_max"), 37.0)
     sodium = _worst_deviation(_f(row, "sodium_min"), _f(row, "sodium_max"), 140.0)
     potassium = _worst_deviation(_f(row, "potassium_min"), _f(row, "potassium_max"), 4.5)
+    # WBC is abnormal in both directions; use the worse side when the extract carries both extremes
+    # (open-data extracts do; the original MIMIC SQL carries only wbc_max).
+    wbc = _worst_deviation(_f(row, "wbc_min"), _f(row, "wbc_max"), 8.0)
     gcs = _f(row, "gcs_min")
 
     fio2 = _f(row, "fio2_max")
@@ -97,7 +100,8 @@ def snapshot_from_row(row: Dict[str, str]) -> Tuple[Dict[str, Any], int]:
         "gcs": gcs,
         "confusion": gcs is not None and gcs < 14,
         "mechanical_ventilation": vent,
-        "wbc": _f(row, "wbc_max"),
+        "vasopressors": (_f(row, "vasopressor_flag") or 0) >= 1,
+        "wbc": wbc,
         "platelets": _f(row, "platelets_min"),
         "bilirubin": _f(row, "bilirubin_max"),
         "creatinine": _f(row, "creatinine_max"),
