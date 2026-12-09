@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   web:
-    name: Web app (typecheck, build, dependency audit)
+    # The job name is a required status check in the branch rule for main: keep it in step with the rule.
+    name: Frontend (typecheck + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,7 +35,8 @@ jobs:
         with: { name: sbom-web, path: frontend/sbom-web.cdx.json }
 
   service:
-    name: Service (tests, coverage gate, dependency audit)
+    # The job name is a required status check in the branch rule for main: keep it in step with the rule.
+    name: Backend (compile + import)
     runs-on: ubuntu-latest
     defaults:
       run:
