@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  frontend:
-    name: Frontend (typecheck + build)
+  web:
+    name: Web app (typecheck, build, dependency audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -17,18 +20,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Type check
-        run: npx tsc --noEmit
-      - name: Production build
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck + production build
         run: npm run build
+      - name: Known vulnerabilities in shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: SBOM (CycloneDX) of shipped dependencies
+        run: npm sbom --omit=dev --sbom-format cyclonedx > sbom-web.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom-web, path: frontend/sbom-web.cdx.json }
 
-  backend:
-    name: Backend (compile + import)
+  service:
+    name: Service (tests, coverage gate, dependency audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -40,16 +46,93 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: backend/requirements-api.txt
-      - name: Install dependencies
-        run: pip install -r requirements-api.txt -r requirements-dev.txt
-      - name: Byte-compile all modules
-        run: python -m compileall -q api core services main.py
-      - name: Import smoke test (loads app + routers + services)
-        run: python -c "import main; print('backend import OK, routes:', len(main.app.routes))"
-      - name: Unit tests + coverage gate (clinical engine)
+      - run: pip install -r requirements-api.txt -r requirements-dev.txt
+      - name: Byte-compile
+        run: python -m compileall -q api core fhir hl7v2 services main.py train_model.py validate_scores.py
+      - name: Import smoke test
+        run: python -c "import main; print('routes:', len(main.app.routes))"
+      - name: Tests + coverage gate (scoring, model, interoperability, API)
         run: >-
           python -m pytest tests/ -q
-          --cov=services.clinical_scores --cov=services.clinical_trends
-          --cov=services.validation_metrics
-          --cov=services.synthetic_cohort --cov=services.mimic_adapter
-          --cov-report=term-missing --cov-fail-under=90
+          --cov=services --cov=fhir --cov=hl7v2 --cov=api --cov=core
+          --cov-report=term-missing:skip-covered --cov-fail-under=90
+      - name: Known vulnerabilities in pinned dependencies + SBOM (CycloneDX)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements-api.txt
+          pip-audit -r requirements-api.txt -f cyclonedx-json -o sbom-service.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom-service, path: backend/sbom-service.cdx.json }
+
+  postgres:
+    name: Service on PostgreSQL (the production database)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: icump
+          POSTGRES_USER: icump
+          POSTGRES_PASSWORD: icump-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U icump -d icump"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-api.txt
+      - run: pip install -r requirements-api.txt -r requirements-dev.txt
+      - name: The whole test suite against PostgreSQL (audit chain locking, outbox, alert state)
+        env:
+          ICUMP_TEST_DATABASE_URL: postgresql+psycopg://icump:icump-ci-only@localhost:5432/icump
+        run: python -m pytest tests/ -q
+
+  image:
+    name: Container image (build, smoke run, SMART EHR launch)
+    runs-on: ubuntu-latest
+    needs: [web, service, postgres]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start the sandbox EHR (FHIR server + SMART launcher) so it warms up during the build
+        run: |
+          touch deploy/icump.env
+          POSTGRES_PASSWORD=unused docker compose -f deploy/docker-compose.yml --profile sandbox up -d fhir smart-launcher
+      - name: Build
+        run: docker build -t icu-mp:ci .
+      - name: Smoke run (demo mode, development auth)
+        run: |
+          docker run -d --name icump -p 8054:8054 -e DEMO_MODE=true -e AUTH_MODE=dev icu-mp:ci
+          for i in $(seq 1 30); do curl -fs localhost:8054/health && break; sleep 2; done
+          curl -fs localhost:8054/api/v1/patients | python3 -c "import json,sys; n=len(json.load(sys.stdin)['patients']); assert n >= 10, n; print(n, 'demo patients')"
+          curl -fs localhost:8054/ | grep -q 'id="root"'
+          curl -fs localhost:8054/cds-services | python3 -c "import json,sys; assert json.load(sys.stdin)['services']"
+      - name: Refuses production mode with demo settings
+        run: |
+          set +e
+          docker run --rm -e AUTH_MODE=oidc icu-mp:ci > out.txt 2>&1
+          code=$?
+          cat out.txt | tail -5
+          test $code -ne 0 && grep -q "refuses to start" out.txt
+      - name: SMART EHR launch, end to end, in a real browser against the sandbox EHR
+        env:
+          BROWSER_ARGS: --no-sandbox
+          EXPECT: Emergency
+        run: |
+          for i in $(seq 1 100); do curl -fs -o /dev/null localhost:8080/fhir/metadata && break; sleep 3; done
+          url=$(node deploy/tools/sandbox_seed.mjs)
+          node deploy/tools/smart_launch_check.mjs "$url" smart-launch.png
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: smart-launch-screenshot, path: smart-launch.png, if-no-files-found: ignore }
+      - if: always()
+        run: docker logs icump 2>&1 | tail -50 || true

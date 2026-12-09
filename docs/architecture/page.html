@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICU-MP 2.0 hospital integration architecture</title>
+<meta name="claude:search" content="Architecture document for an ICU mortality and deterioration risk module showing how it connects to a hospital's EHR, interface engine, bedside monitors, alarm system and outside parties. Three large flow diagrams with every link labelled by its interoperability standard (FHIR, HL7 v2, CDS Hooks, SMART, IHE), plus an interface catalogue table and go-live checklist. Similar to an interface control document or integration blueprint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical engineering document — calm, exact, every claim sourced.
+   IDEA: an interface control document a hospital integration team signs off.
+   PICTURE: the integration blueprint itself, full width, zoomable to actual size.
+   COLOUR and TYPE: white plate, slate ink, EHR blue, module amber (matches the drawings); IBM Plex Sans.
+   LAYOUT: conclusion first, three figures, then the catalogue, checklist, regulatory path, sources. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e141b);--ink:light-dark(#0f172a,#e6edf5);--muted:light-dark(#526075,#9fb0c4);--rule:light-dark(#dbe2ea,#263241);--blue:light-dark(#1d5fd1,#7fb0ff);--amber:light-dark(#b45309,#f5a54a);--panel:light-dark(#f4f7fa,#151d27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.06;margin:0 0 18px;text-wrap:balance;font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 6px}
+p{max-width:70ch;margin:0 0 14px}
+.lede{font-size:19px;color:var(--muted);max-width:68ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:28px 0 0}
+.kpis div{background:var(--bg);padding:16px 18px}
+.kpis b{display:block;font-size:30px;line-height:1.1}
+.kpis span{color:var(--muted);font-size:14.5px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg);position:relative;z-index:2}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:6px;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+figure{margin:18px 0 8px}
+.figbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.figbar button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
+.figbar button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.plate{overflow:auto;border:1px solid var(--rule);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+.plate svg{display:block;width:100%;height:auto}
+.plate.actual svg{width:auto;max-width:none}
+figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:90ch}
+.changes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;margin-top:16px}
+.changes div{border-top:3px solid var(--rule);padding-top:12px}
+.changes div.new{border-top-color:var(--amber)}
+.changes h3{margin-top:0}
+.changes ul{margin:0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:12px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:13.5px}
+td:first-child{white-space:nowrap;font-weight:600}
+.std{color:var(--blue);font-weight:600}
+ol.check{padding-left:22px}ol.check li{margin-bottom:8px;max-width:80ch}
+.note{background:var(--panel);border-radius:10px;padding:16px 18px;max-width:80ch}
+.src li{margin-bottom:6px;font-size:15px}
+a{color:var(--blue)}
+footer{color:var(--muted);font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:no-preference){.plate{scroll-behavior:smooth}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>ICU-MP 2.0 plugs into a hospital through the standards its EHR already speaks</h1>
+<p class="lede">Version 2.0 of the ICU mortality prediction system is rebuilt as a deterministic, on-premises module. It reads vitals and labs over FHIR and HL7 v2 and scores them with published, validated methods. It writes results back to the chart with full provenance, and reaches clinicians through CDS Hooks, a SMART on FHIR app and the hospital's alarm system. The 21 LLM agents of version 1 are gone: plain software does each of their jobs, at no per-call cost, and gives the same answer every time.</p>
+<div class="kpis">
+<div><b>0</b><span>LLM calls or tokens per prediction (v1 made one per request)</span></div>
+<div><b>14</b><span>interfaces, each on a published standard</span></div>
+<div><b>11 + 2</b><span>published scores plus trend scores, all unit-tested</span></div>
+<div><b>&lt; 2 s</b><span>design target from new measurement to updated risk (p95)</span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#integration">Integration</a><a href="#internals">Inside the module</a><a href="#sequence">Alert sequence</a><a href="#changes">What changed</a><a href="#catalogue">Interface catalogue</a><a href="#go-live">Go-live checklist</a><a href="#regulatory">Regulatory path</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="integration"><div class="wrap">
+<h2>The EHR stays the system of record; ICU-MP reads, scores and proposes</h2>
+<p>Device data reaches ICU-MP two ways: the sub-minute HL7 v2 feed from the interface engine, and FHIR notifications when nurse-validated results are filed. Every output goes back into the chart as FHIR resources carrying a Provenance record, so the EHR, not ICU-MP, is where clinicians, the patient portal and transfer partners see it.</p>
+<figure>
+<div class="figbar"><strong>Figure 1 · Integration with the existing hospital systems</strong><button type="button" data-zoom>Show actual size</button></div>
+<div class="plate"><!--FIG1--></div>
+<figcaption>Inputs on the left, the EHR and ICU-MP in the centre, the people and systems that receive results along the bottom, and external parties on the right. Every arrow names the standard and version used.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="internals" style="background:var(--panel)"><div class="wrap">
+<h2>Six deterministic stages replace twenty-one agents</h2>
+<p>Each stage is ordinary, tested code: code-system lookups, unit conversion, published scoring rules, a locked logistic model whose every coefficient is visible, and an alert policy with hysteresis. Nothing is generated, so the same inputs always give the same, auditable output.</p>
+<figure>
+<div class="figbar"><strong>Figure 2 · Inside ICU-MP 2.0</strong><button type="button" data-zoom>Show actual size</button></div>
+<div class="plate"><!--FIG2--></div>
+<figcaption>Four ways in, six stages, six stores, five ways out. The performance monitor reports; a new model version ships only after governance sign-off under the change-control plan.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="sequence"><div class="wrap">
+<h2>From a falling blood pressure to a nurse at the bedside in seconds</h2>
+<p>The sequence shows an urgent alert end to end, including the acknowledgement loop and escalation that keep an alert from being lost, and the outcome feedback that keeps the model honest.</p>
+<figure>
+<div class="figbar"><strong>Figure 3 · One deterioration, end to end</strong><button type="button" data-zoom>Show actual size</button></div>
+<div class="plate"><!--FIG3--></div>
+<figcaption>Seven participants, from monitor to rapid-response team. Times are design targets for site acceptance testing, not measured results.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="changes" style="background:var(--panel)"><div class="wrap">
+<h2>What changed from version 1</h2>
+<div class="changes">
+<div><h3>Removed</h3><ul>
+<li>21 "agents" and the Claude / GLM calls behind them, which ran on every prediction</li>
+<li>A RAG service that returned a hard-coded number</li>
+<li>Unimplemented claims (ONNX on an NPU, Prometheus, Grafana) and dashboard figures invented for display</li>
+<li>Startup scripts and status documents that described a different system</li></ul></div>
+<div class="new"><h3>Added</h3><ul>
+<li>FHIR R4 mapping (LOINC, IEEE 11073 MDC, UCUM) from US Core Observations to the scoring engine</li>
+<li>CDS Hooks 2.0.1 service, FHIR Subscription receiver, HL7 v2 ORU / ADT parser</li>
+<li>RiskAssessment and Observation write-back with Provenance; AuditEvent log</li>
+<li>A trainable, calibrated, explainable mortality model with a model card and version pinning</li>
+<li>An alert policy with tiers, hysteresis, suppression and escalation</li>
+<li>A missing-data rule: with too few current vital signs the result is "Not assessed", never "no alert", and missing data cannot close an open alert</li>
+<li>SMART authorization, a clinician web app served by the module itself, one container image, and a local sandbox EHR (FHIR server and SMART launcher) with an end-to-end launch test</li>
+<li>A start-up safety gate: in production mode the module will not run with demo data, default secrets, an unpinned model or a model trained on synthetic data</li></ul></div>
+<div><h3>Kept and promoted</h3><ul>
+<li>The cited scoring engine: NEWS2, qSOFA, SOFA, SIRS, CURB-65, Shock Index, ROX, P/F, KDIGO, APACHE II, SAPS II</li>
+<li>NEWS2 trend and lactate clearance</li>
+<li>Validation harness: AUROC, calibration and fairness by sex, age and ethnicity</li>
+<li>MIMIC-IV cohort adapter and SQL, now also used to train the model</li>
+<li>The multimodal deep-learning work, moved to <code>research/</code> as the challenger track</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="catalogue"><div class="wrap">
+<h2>Interface catalogue</h2>
+<p>The list a hospital's integration team configures and tests. IDs match the configuration keys in <code>backend/core/config.py</code> and the integration tests.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>ID</th><th>From → to</th><th>Standard</th><th>Content</th><th>Trigger</th><th>In this release</th></tr></thead>
+<tbody>
+<tr><td>IF-01</td><td>Device gateway → interface engine</td><td class="std">IHE PCD-01, HL7 v2.6 ORU^R01</td><td>Vitals with IEEE 11073-10101 MDC codes, device EUI-64</td><td>Every 1–5 min per bed</td><td>Parsed by ICU-MP</td></tr>
+<tr><td>IF-02</td><td>LIS → interface engine</td><td class="std">HL7 v2.5.1 ORU^R01</td><td>Labs and blood gases, LOINC + UCUM</td><td>Result verified</td><td>Parsed by ICU-MP</td></tr>
+<tr><td>IF-03</td><td>ADT → interface engine</td><td class="std">HL7 v2.5.1 ADT^A01/A02/A03/A08</td><td>Admit, transfer, discharge, update</td><td>Patient movement</td><td>Built</td></tr>
+<tr><td>IF-04</td><td>Interface engine ⇄ ICU-MP</td><td class="std">MLLP over TLS; HL7 v2 ACK</td><td>Copy of IF-01 and IF-03 for ICU units; PCD-04 out</td><td>Per message</td><td>Built</td></tr>
+<tr><td>IF-05</td><td>EHR → ICU-MP</td><td class="std">FHIR Subscriptions R5 Backport 1.1.0, rest-hook</td><td>Notification (id-only) for new vital-sign and lab Observations</td><td>Result filed</td><td>Built</td></tr>
+<tr><td>IF-06</td><td>ICU-MP → EHR</td><td class="std">FHIR R4 read, US Core 6.1+; SMART Backend Services 2.2.0</td><td>Patient, Encounter, Observation, Condition, MedicationAdministration</td><td>On notification or on demand</td><td>Built</td></tr>
+<tr><td>IF-07</td><td>ICU-MP → EHR</td><td class="std">FHIR R4 create</td><td>RiskAssessment, score Observations, Flag, Task, Provenance</td><td>A change in tier, NEWS2 or mortality (≥ 2 points), else hourly</td><td>Built</td></tr>
+<tr><td>IF-08</td><td>EHR ⇄ ICU-MP</td><td class="std">CDS Hooks 2.0.1, patient-view</td><td>Prefetch in; cards out with a SMART app link</td><td>Chart opened</td><td>Built</td></tr>
+<tr><td>IF-09</td><td>EHR → ICU-MP app</td><td class="std">SMART App Launch 2.2.0, EHR launch + PKCE</td><td>Embedded patient view, scoped to the launch patient</td><td>Clinician launches</td><td>Built</td></tr>
+<tr><td>IF-10</td><td>ICU-MP → ACM</td><td class="std">IHE ACM PCD-04 ORU^R40; PCD-05 status back</td><td>Alert report: patient, tier, reason, top drivers</td><td>Tier urgent or emergency</td><td>PCD-04 built; PCD-05 planned</td></tr>
+<tr><td>IF-11</td><td>EHR → data warehouse → ICU-MP</td><td class="std">FHIR Bulk Data Access 2.0, Group $export</td><td>Discharge outcomes, posted to the ICU-MP outcomes API for monitoring</td><td>Nightly</td><td>Site job; ICU-MP outcomes API built</td></tr>
+<tr><td>IF-12</td><td>ICU-MP → SIEM</td><td class="std">FHIR AuditEvent (API); syslog to the site relay, TLS onward</td><td>Every read, write, alert and acknowledgement</td><td>Continuous</td><td>Built</td></tr>
+<tr><td>IF-13</td><td>ICU-MP → manufacturer</td><td class="std">HTTPS, TLS 1.3</td><td>De-identified aggregate performance metrics, no PHI</td><td>Weekly, hospital opt-in</td><td>Planned</td></tr>
+<tr><td>IF-14</td><td>Tele-ICU → ICU-MP app</td><td class="std">OpenID Connect 1.0 via the hospital IdP</td><td>Unit worklist sorted by risk</td><td>Remote clinician signs in</td><td>Built</td></tr>
+</tbody></table>
+</div>
+</div></section>
+
+<section class="band" id="go-live" style="background:var(--panel)"><div class="wrap">
+<h2>Go-live checklist for a hospital</h2>
+<ol class="check">
+<li>Register ICU-MP with the EHR's SMART authorization server as a backend service (public JWKS URL, <code>system/*.rs</code> read and narrow create scopes) and as a SMART app (redirect URI, <code>launch openid fhirUser patient/*.rs</code>).</li>
+<li>Register the CDS Hooks service by its discovery URL, <code>/cds-services</code>; switch it on for ICU units only.</li>
+<li>Create the FHIR Subscription for vital-sign and lab Observations on ICU encounters, or confirm the HL7 v2 copy route if the EHR lacks Subscriptions.</li>
+<li>Build the interface-engine routes for IF-04 (ICU units only) and IF-10 to the alarm communication manager; agree escalation timers with nursing leadership.</li>
+<li>Run a terminology review: confirm the site's local codes map to the LOINC and MDC codes in <code>backend/fhir/terminology.py</code>, and that units arrive in UCUM.</li>
+<li>Run a silent period of at least four weeks with <code>ALERTS_VISIBLE=false</code>: every score is computed and recorded, but no alarm, CDS card or chart entry is produced, and only the validation team can open the web app. Measure discrimination, calibration, alert rate per bed-day and subgroup gaps on local outcomes, then recalibrate if needed.</li>
+<li>Run site acceptance testing against the latency targets and the failure modes: lost feed, stale data, wrong-patient messages, EHR downtime.</li>
+<li>Obtain sign-off from the AI governance committee, publish the model card in the EHR, and train staff. Only then make cards and alerts visible.</li>
+</ol>
+</div></section>
+
+<section class="band" id="regulatory"><div class="wrap">
+<h2>Regulatory path: plan for a Class II medical device</h2>
+<p>FDA's clinical decision support guidance, revised in January 2026, keeps software that drives time-critical alerting or continuous patient monitoring inside device regulation. An ICU deterioration and mortality alert is that kind of software. The nearest precedent, an AI sepsis-risk tool, received a Class II De Novo authorization in April 2024 (21 CFR 880.6316). ICU-MP 2.0 is therefore engineered as software as a medical device:</p>
+<ul>
+<li>IEC 62304 software lifecycle, ISO 14971 risk management, and an ISO 13485 quality system.</li>
+<li>Cybersecurity under FD&amp;C Act section 524B: an SBOM, vulnerability handling, and IEC 81001-5-1.</li>
+<li>A predetermined change control plan (FDA final guidance, December 2024) defining which model updates — for example local recalibration — can ship without a new submission.</li>
+<li>A public model card. HTI-5 (final October 2026, effective 28 December 2026) removes the certified-EHR source-attribute requirement, so ICU-MP publishes its own.</li>
+</ul>
+<p class="note"><strong>Status today:</strong> research and decision-support software, not a cleared medical device. The bundled model is trained on a synthetic cohort to show the pipeline working and must be retrained and validated on real ICU data before any clinical use.</p>
+</div></section>
+
+<section class="band" id="sources" style="background:var(--panel)"><div class="wrap">
+<h2>Sources</h2>
+<ul class="src">
+<li><a href="https://www.hl7.org/fhir/us/core/">HL7 US Core Implementation Guide</a> — 9.0.0 current; 6.1.0 is the certified-EHR baseline ICU-MP targets</li>
+<li><a href="https://hl7.org/fhir/smart-app-launch/">SMART App Launch 2.2.0</a> and <a href="https://hl7.org/fhir/smart-app-launch/backend-services.html">Backend Services</a></li>
+<li><a href="https://cds-hooks.hl7.org/">CDS Hooks 2.0.1 (STU 2 release 2)</a></li>
+<li><a href="https://hl7.org/fhir/uv/subscriptions-backport/">Subscriptions R5 Backport IG 1.1.0</a></li>
+<li><a href="https://www.ihe.net/uploadedFiles/Documents/PCD/IHE_PCD_TF_Rev5.0_Vol2_FT_2015-10-14.pdf">IHE Patient Care Device Technical Framework, Vol. 2</a> — PCD-01, PCD-04 to PCD-07</li>
+<li><a href="https://www.cov.com/news-and-insights/insights/2026/01/5-key-takeaways-from-fdas-revised-clinical-decision-support-cds-software-guidance">FDA revised CDS software guidance, January 2026 (summary)</a></li>
+<li><a href="https://www.accessdata.fda.gov/cdrh_docs/pdf23/DEN230036.pdf">FDA De Novo DEN230036 — Sepsis ImmunoScore</a></li>
+<li><a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial">FDA PCCP guidance for AI-enabled device software functions</a></li>
+<li><a href="https://www.healthit.gov/test-method/decision-support-interventions">ASTP/ONC decision support interventions criterion</a> and <a href="https://www.lexology.com/library/detail.aspx?g=82d9a43b-94c1-475a-8376-867d3ea054d2">HTI-5 final rule summary</a></li>
+</ul>
+<footer><p>Diagrams are generated by <code>docs/architecture/build_diagrams.py</code>; edit that file and rebuild rather than editing the SVGs by hand.</p></footer>
+</div></section>
+
+<script>
+{
+  for (const b of document.querySelectorAll('[data-zoom]')) {
+    b.addEventListener('click', () => {
+      const plate = b.closest('figure').querySelector('.plate');
+      const on = plate.classList.toggle('actual');
+      b.textContent = on ? 'Fit to width' : 'Show actual size';
+    });
+  }
+}
+</script>
+</body>
+</html>

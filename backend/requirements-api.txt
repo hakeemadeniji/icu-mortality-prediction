@@ -1,14 +1,14 @@
-# Minimal runtime dependencies to run the FastAPI backend + live AI agents.
-# This is all you need for the app; the full ML pipeline deps are in
-# requirements.txt (heavy: torch/onnx/chromadb/…). Unpinned for portability
-# across Python versions.
-fastapi
-uvicorn[standard]
-pydantic
-pydantic-settings
-python-dotenv
-python-multipart
-numpy
-httpx
-anthropic
-psutil
+# ICU-MP 2.0 service runtime. Exact versions: the device build must be reproducible
+# (IEC 62304 SOUP list / SBOM). Bump deliberately, run the full test suite, record the change.
+fastapi==0.139.0
+starlette==1.3.1
+uvicorn[standard]==0.49.0
+pydantic==2.13.4
+pydantic-settings==2.14.2
+numpy==2.5.0
+httpx==0.28.1
+SQLAlchemy==2.1.10
+PyJWT[crypto]==2.15.1
+cryptography==51.0.1
+# PostgreSQL driver (production database); SQLite needs nothing extra
+psycopg[binary]==3.3.10

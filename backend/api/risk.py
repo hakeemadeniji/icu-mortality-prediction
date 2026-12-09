@@ -7,32 +7,24 @@ Shock Index, ROX, PaO2/FiO2, KDIGO AKI), plus prioritized alerts and an overall
 risk level. See services/clinical_scores.py and docs/CLINICAL_SCORES.md.
 """
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from typing import List, Optional, Dict, Any
-from datetime import datetime, timezone
-from pathlib import Path
-import json
 import logging
 import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
 
 from services import clinical_scores, clinical_trends
-from core.config import settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Append-only audit trail (traceability). Privacy-conscious: records the input
-# HASH + result summary, not raw PHI. A production deployment would persist the
-# full inputs in a secured, access-controlled, retention-managed store.
-_AUDIT_LOG = Path(settings.LOGS_DIR) / "risk_audit.jsonl"
 
-
-def _audit(entry: Dict[str, Any]) -> None:
+def _audit(request: Request, entry: Dict[str, Any]) -> None:
+    """Record to the hash-chained audit log: input HASH + result summary, never raw PHI."""
     try:
-        _AUDIT_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with open(_AUDIT_LOG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry) + "\n")
+        request.app.state.icump.store.audit("api-user", "risk-assess", entry["assessment_id"], detail=entry)
     except Exception as exc:  # audit must never break the clinical response
         logger.warning("audit write failed: %s", exc)
 
@@ -94,7 +86,7 @@ class ClinicalSnapshot(BaseModel):
 
 
 @router.post("/assess")
-async def assess_risk(snapshot: ClinicalSnapshot):
+async def assess_risk(snapshot: ClinicalSnapshot, request: Request):
     """Compute all applicable clinical risk scores for a patient snapshot.
 
     The response carries traceability metadata (engine version, deterministic
@@ -106,7 +98,7 @@ async def assess_risk(snapshot: ClinicalSnapshot):
         result["assessment_id"] = str(uuid.uuid4())
         result["assessed_at"] = datetime.now(timezone.utc).isoformat()
 
-        _audit({
+        _audit(request, {
             "assessment_id": result["assessment_id"],
             "assessed_at": result["assessed_at"],
             "engine_version": result["engine_version"],
