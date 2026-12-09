@@ -92,7 +92,7 @@ node tools/smart_launch_check.mjs "<that URL>" launch.png   # drives a real brow
 
 **Vendor EHRs (Epic, Oracle Health):** the authenticated launch has not been run against either. `python deploy/tools/vendor_compat_check.py` runs the checks that need no account, and [docs/VENDOR_EHR.md](docs/VENDOR_EHR.md) has the results and the registration steps.
 
-**Tests:** `cd backend && venv/Scripts/python -m pytest tests -q`. There are 249 tests, with about
+**Tests:** `cd backend && venv/Scripts/python -m pytest tests -q`. There are more than 230 tests, with about
 95% coverage across the scoring engine, model, interoperability, API and security. Set
 `ICUMP_TEST_DATABASE_URL` to run the same suite against PostgreSQL. The CI workflow runs the suite
 on both databases, audits dependencies, builds the image, smoke-runs it, and drives a SMART EHR
