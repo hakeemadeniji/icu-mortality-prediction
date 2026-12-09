@@ -22,9 +22,12 @@ Every step is deterministic, versioned and audited. There are no LLM calls and n
 cost, and the same input always gives the same output.
 
 > **Status.** Research and decision-support software. It is not a cleared medical device. The bundled
-> model is trained on a **synthetic** cohort to show the pipeline working end to end. The service
-> refuses to run it in production mode. Retrain and validate on real ICU data first: see
-> [docs/MIMIC_VALIDATION.md](docs/MIMIC_VALIDATION.md) and [docs/REGULATORY.md](docs/REGULATORY.md).
+> model (`2.1.0`) is trained on about 1,100 real adult ICU stays from a small **open demonstration
+> dataset** (the eICU Collaborative Research Database Demo, 2014 to 2015, US), with wide confidence
+> intervals and no site or prospective validation. The demo patients are synthetic. The service refuses
+> to run this model in production mode: retrain and validate on your own ICU data first. See
+> [docs/REAL_DATA_MODEL.md](docs/REAL_DATA_MODEL.md), [docs/MIMIC_VALIDATION.md](docs/MIMIC_VALIDATION.md)
+> and [docs/REGULATORY.md](docs/REGULATORY.md).
 
 ## How it fits into a hospital
 
@@ -113,8 +116,17 @@ Evaluation uses a held-out test split and reports:
 The script also writes [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
 ```bash
-MIMIC_COHORT_CSV=/path/to/cohort.csv venv/Scripts/python train_model.py --version 2.0.0
+MIMIC_COHORT_CSV=/path/to/cohort.csv venv/Scripts/python train_model.py --version 2.0.0   # credentialed MIMIC-IV
+# open demo data, no credentials: nested repeated CV + external validation + comparison with the
+# synthetic-trained baseline (needs pandas; see docs/REAL_DATA_MODEL.md for the exact commands)
+venv/Scripts/python build_open_cohorts.py --eicu <dir> --mimic <dir> --out ../data/processed
+venv/Scripts/python train_model.py --cohort-csv ../data/processed/eicu_landmark24.csv --version 2.1.0
 ```
+
+The bundled `2.1.0` artifact was produced that way from the eICU Demo
+([docs/REAL_DATA_MODEL.md](docs/REAL_DATA_MODEL.md)). The earlier synthetic-trained `2.0.0-demo` is kept as
+`backend/model_registry/icu-mp-mortality-synthetic.json` (comparison baseline). The service still refuses
+to start in production mode with either, until an artifact marked `site_validated` is deployed.
 
 Local recalibration (`mortality_model.recalibrate`) is the change type intended for a
 predetermined change control plan. A challenger model can run in shadow mode
@@ -153,3 +165,4 @@ design never had. The research models are kept under `research/` as a challenger
 - [docs/CLINICAL_SCORES.md](docs/CLINICAL_SCORES.md): the 11 + 2 scores and their sources
 - [docs/VALIDATION.md](docs/VALIDATION.md) and [docs/MIMIC_VALIDATION.md](docs/MIMIC_VALIDATION.md): the validation harness and how to run it on MIMIC-IV
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md): the current model artifact
+- [docs/REAL_DATA_MODEL.md](docs/REAL_DATA_MODEL.md): training on open real ICU data, the evaluation, the promotion decision and its limits

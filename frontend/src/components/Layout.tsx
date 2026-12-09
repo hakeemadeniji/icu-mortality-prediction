@@ -23,7 +23,7 @@ export function Layout({ summary, embedded = false, children }: { summary: Summa
     <div className="min-h-screen flex flex-col">
       {summary?.demo_mode && (
         <div className="bg-[#fff6dd] border-b border-[#f1d58a] px-4 py-1 text-center text-xs">
-          <strong>Demonstration mode.</strong> Synthetic patients (ZZTEST) and a model trained on synthetic data. Not for clinical use.
+          <strong>Demonstration mode.</strong> Synthetic patients (ZZTEST). The risk model was trained on a small open ICU demonstration dataset (eICU-CRD demo) and is not clinically validated. Not for clinical use.
         </div>
       )}
       <header className="bg-white border-b border-line">

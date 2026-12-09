@@ -8,6 +8,10 @@ harness are already built and tested; you supply the data.
 PhysioNet access ──▶ build derived concepts ──▶ run SQL ──▶ CSV ──▶ harness ──▶ report
 ```
 
+> **No credentials?** The open MIMIC-IV Clinical Database Demo and eICU Demo are processed from their raw tables by
+> `backend/build_open_cohorts.py` into the same CSV contract; see [REAL_DATA_MODEL.md](REAL_DATA_MODEL.md). The
+> extension columns `wbc_min` and `vasopressor_flag` are optional for this adapter.
+
 ## 1. Get access (required — do not skip)
 MIMIC-IV is credentialed data. You must:
 1. Create a [PhysioNet](https://physionet.org/) account.

@@ -10,8 +10,13 @@ for example through an FDA Q-Submission.
 
 ICU-MP 2.0 is research and decision-support software. **It is not a cleared or certified
 medical device**, and it must not drive patient care until the steps below are complete. The
-bundled model artifact (`2.0.0-demo`) is trained on a synthetic cohort. The service refuses to
-load it in production mode.
+bundled model artifact (`2.1.0`) is trained on about 1,100 real adult ICU stays from the open eICU
+Collaborative Research Database Demo (US, 2014 to 2015; 113 deaths), and only demonstrated on 85 stays
+(7 deaths) of the open MIMIC-IV demo. That is a small, old, non-random subset, the estimates are
+imprecise, and its calibration did not transport to the second dataset. It has no site, prospective or
+silent-mode validation, so it supports no performance claim. The service refuses to load it in production
+mode (`training.site_validated` is false), as it did the earlier synthetic-trained `2.0.0-demo`. Details,
+data licences and limits: [REAL_DATA_MODEL.md](REAL_DATA_MODEL.md).
 
 ## Intended use (draft)
 
@@ -40,7 +45,7 @@ load it in production mode.
 
 | Requirement | What exists in this repository | Still to do |
 |---|---|---|
-| **IEC 62304** software lifecycle | Modular architecture with clear units (`fhir/`, `hl7v2/`, `services/`, `api/`). 232 automated tests with a 90% coverage gate, run in CI on SQLite and PostgreSQL, plus an end-to-end SMART EHR launch test in a real browser. Exact dependency pins, which form the SOUP list. Versioned pipeline, scoring engine, guideline library and model. | Software development plan; requirements and architecture documents traced to tests; safety classification (plan for class B with external risk controls, C if analysis requires); formal problem resolution and configuration management records |
+| **IEC 62304** software lifecycle | Modular architecture with clear units (`fhir/`, `hl7v2/`, `services/`, `api/`). More than 230 automated tests with a 90% coverage gate, run in CI on SQLite and PostgreSQL, plus an end-to-end SMART EHR launch test in a real browser. Exact dependency pins, which form the SOUP list. Versioned pipeline, scoring engine, guideline library and model. | Software development plan; requirements and architecture documents traced to tests; safety classification (plan for class B with external risk controls, C if analysis requires); formal problem resolution and configuration management records |
 | **ISO 14971** risk management | Controls built in: missing inputs reported, never guessed; "not assessed" in place of "no alert" when too few vital signs are current; an open alert never resolved or downgraded by missing data; units that cannot be converted rejected; stale data excluded and flagged on the worklist; device data before nurse validation flagged; alarm hysteresis, suppression and escalation; durable alarm outbox; start-up refusal of unsafe configuration; silent mode | Hazard analysis (missed alert, false alert, wrong patient, stale data, alarm fatigue, downtime), risk-control verification, residual-risk evaluation, usability engineering (IEC 62366-1) |
 | **ISO 13485** quality system | — | Quality management system at the manufacturer |
 | **Cybersecurity, FD&C Act §524B; IEC 81001-5-1** | CycloneDX SBOMs for the service and web app built in CI. Dependency vulnerability gates (`pip-audit`, `npm audit`). OIDC and SMART scopes; verified CDS client JWTs; strict CSP; non-root, read-only container; hash-chained audit with FHIR AuditEvent and syslog export; ICU-MP sends PHI only to hospital systems (EHR, ACM), never outside the network | Threat model, penetration test, vulnerability disclosure policy, patch plan, security risk management report |

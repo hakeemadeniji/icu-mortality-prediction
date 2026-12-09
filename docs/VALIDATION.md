@@ -115,6 +115,13 @@ population** — this requires a labeled outcome cohort and is the key remaining
 > the validation tooling works. It is **not** evidence of performance on real
 > patients.
 
+**Real open data (done, small):** the bundled mortality model is trained on, and evaluated against, real ICU
+data from the open eICU and MIMIC-IV demos (no credentialing): repeated nested cross-validation, external
+validation, SAPS II / APACHE II comparators on the same patients, and a comparison with the synthetic-trained
+model. Methods, numbers and limits (113 deaths; wide intervals; no site validation) are in
+**[docs/REAL_DATA_MODEL.md](REAL_DATA_MODEL.md)** and the generated [docs/MODEL_CARD.md](MODEL_CARD.md). The
+published-score tables above remain the synthetic benchmark; `validate_scores.py` has not been re-run on the open data.
+
 **Real-cohort path (built and ready):** a tested **MIMIC-IV adapter**
 (`services/mimic_adapter.py`) + a documented SQL extraction
 (`scripts/sql/mimic/first_day_cohort.sql`) turn a credentialed MIMIC-IV build into
