@@ -309,8 +309,13 @@ class IcuMp:
             return n
 
     # -- stateless evaluation (CDS Hooks, SMART app, calculator) -----------------------------
-    def evaluate_resources(self, resources: Any, patient_ref: Optional[str] = None) -> Dict[str, Any]:
-        m = mapping.snapshot_from_bundle(resources, vitals_stale_hours=self.s.VITALS_STALE_HOURS,
+    def evaluate_resources(self, resources: Any, patient_ref: Optional[str] = None,
+                           as_of: Optional[datetime] = None) -> Dict[str, Any]:
+        # A live evaluation is "as of now": vital signs older than VITALS_STALE_HOURS are not current,
+        # however recent the newest chart entry is. (Found on the Oracle Health sandbox, whose charts
+        # are weeks old: taking the newest entry as "now" scored a three-week-old chart as an emergency.)
+        m = mapping.snapshot_from_bundle(resources, as_of=as_of or datetime.now(timezone.utc),
+                                         vitals_stale_hours=self.s.VITALS_STALE_HOURS,
                                          labs_window_hours=self.s.LABS_WINDOW_HOURS)
         result = pipeline.evaluate(m["snapshot"], timepoints=m["timepoints"], model=self.model,
                                    policy=self.policy)

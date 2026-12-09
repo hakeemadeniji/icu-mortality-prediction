@@ -70,6 +70,7 @@ LOINC_CODES: Dict[str, str] = {
     "8462-4": "dbp",               # Diastolic blood pressure
     "8478-0": "map",               # Mean blood pressure
     "8310-5": "temperature",       # Body temperature
+    "8331-1": "temperature",       # Oral temperature (Oracle Health sends it beside 8310-5)
     "59408-5": "spo2",             # SpO2 by pulse oximetry
     "2708-6": "spo2",              # Oxygen saturation in arterial blood
     "3150-0": "fio2",              # Inhaled oxygen concentration
