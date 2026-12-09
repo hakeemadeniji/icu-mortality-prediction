@@ -313,20 +313,33 @@ def test_production_mode_refuses_unsafe_settings(monkeypatch):
         assert any(phrase in p for p in Settings(**{**base, **change}).deployment_problems()), phrase
 
 
-def test_service_will_not_start_in_production_with_the_synthetic_model(tmp_path, monkeypatch):
-    import pytest
+def _production_start(tmp_path, monkeypatch, model_path):
     from fastapi.testclient import TestClient
     import main
     from core.config import settings
     from services.mortality_model import MortalityModel
-    sha = MortalityModel.load(settings.MODEL_PATH).sha256
     for k, v in dict(AUTH_MODE="oidc", OIDC_ISSUER="https://idp.example.org", DEMO_MODE=False,
-                     SUBSCRIPTION_SECRET="x" * 32, MODEL_SHA256=sha,
+                     SUBSCRIPTION_SECRET="x" * 32, MODEL_PATH=str(model_path),
+                     MODEL_SHA256=MortalityModel.load(model_path).sha256,
                      DATABASE_URL=f"sqlite:///{(tmp_path / 'p.db').as_posix()}").items():
         monkeypatch.setattr(settings, k, v)
+    with TestClient(main.app):
+        pass
+
+
+def test_service_will_not_start_in_production_with_the_synthetic_model(tmp_path, monkeypatch):
+    import pytest
+    from core.config import BACKEND_DIR
     with pytest.raises(RuntimeError, match="synthetic"):
-        with TestClient(main.app):
-            pass
+        _production_start(tmp_path, monkeypatch, BACKEND_DIR / "model_registry" / "icu-mp-mortality-synthetic.json")
+
+
+def test_service_will_not_start_in_production_with_a_model_trained_only_on_public_demo_data(tmp_path, monkeypatch):
+    import pytest
+    from core.config import settings
+    path = settings.MODEL_PATH      # the shipped model: open demo data, not validated at any site
+    with pytest.raises(RuntimeError, match="not been validated at this site"):
+        _production_start(tmp_path, monkeypatch, path)
 
 
 def test_silent_period_shows_no_cds_cards_but_records_the_score(client, service, monkeypatch):

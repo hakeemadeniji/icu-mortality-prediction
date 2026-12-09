@@ -140,8 +140,12 @@ async def lifespan(app: FastAPI):
         logging.getLogger("icump.audit").addHandler(handler)
     problems = settings.deployment_problems()
     app.state.icump = IcuMp(settings)
-    if settings.AUTH_MODE != "dev" and app.state.icump.model.artifact.get("training", {}).get("synthetic"):
+    training = app.state.icump.model.artifact.get("training", {})
+    if settings.AUTH_MODE != "dev" and training.get("synthetic"):
         problems.append("the loaded model was trained on synthetic data; deploy a locally validated artifact")
+    elif settings.AUTH_MODE != "dev" and training.get("site_validated") is False:
+        problems.append("the loaded model was trained on public demo data and has not been validated at this site; "
+                        "deploy a locally validated artifact")
     if problems:
         raise RuntimeError("ICU-MP refuses to start: " + "; ".join(problems))
     app.state.delivered = {"pcd04": 0, "fhir": 0, "failures": 0}
