@@ -53,3 +53,14 @@ wandb/
 # ── Results (uncomment to track) ────────────────────────────────
 # results/figures/
 # results/tables/
+
+# ICU-MP 2.0 local settings (may hold secrets)
+icump.env
+backend/data/
+backend/.coverage
+
+# generated SBOMs
+*.cdx.json
+
+# built web app (CI and the Dockerfile build it)
+frontend/dist/

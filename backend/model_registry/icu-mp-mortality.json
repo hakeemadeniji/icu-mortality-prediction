@@ -1,0 +1,248 @@
+{
+  "model_id": "icu-mp-mortality",
+  "version": "2.0.0-demo",
+  "created": "2026-12-08T21:05:24+00:00",
+  "outcome": "In-hospital mortality",
+  "method": "L2-penalised logistic regression on clinically shaped features (missing = normal)",
+  "intercept": -3.58417,
+  "features": [
+    {
+      "name": "age_over_60",
+      "coef": 0.28101
+    },
+    {
+      "name": "hr_high",
+      "coef": 0.10583
+    },
+    {
+      "name": "map_low",
+      "coef": -0.090277
+    },
+    {
+      "name": "rr_high",
+      "coef": 0.238004
+    },
+    {
+      "name": "temp_dev",
+      "coef": 0.108138
+    },
+    {
+      "name": "spo2_low",
+      "coef": 0.012884
+    },
+    {
+      "name": "gcs_deficit",
+      "coef": 0.144185
+    },
+    {
+      "name": "lactate",
+      "coef": 0.343969
+    },
+    {
+      "name": "creat_high",
+      "coef": 0.013361
+    },
+    {
+      "name": "bili_high",
+      "coef": 0.679888
+    },
+    {
+      "name": "plt_low",
+      "coef": 0.792535
+    },
+    {
+      "name": "wbc_dev",
+      "coef": 0.148187
+    },
+    {
+      "name": "pf_low",
+      "coef": 0.291295
+    },
+    {
+      "name": "ph_low",
+      "coef": 1.291709
+    },
+    {
+      "name": "bun_high",
+      "coef": 0.278443
+    },
+    {
+      "name": "ventilated",
+      "coef": 0.102943
+    },
+    {
+      "name": "vasopressors",
+      "coef": 0.166546
+    }
+  ],
+  "training": {
+    "source": "synthetic cohort (services/synthetic_cohort.py, n=6000, seed=2026)",
+    "synthetic": true,
+    "n": 6000,
+    "events": 1191,
+    "seed": 2026
+  },
+  "metrics": {
+    "split": {
+      "train": 3600,
+      "validation": 1200,
+      "test": 1200
+    },
+    "events_test": 260,
+    "l2_selected": 0.1,
+    "auroc": 0.857,
+    "auroc_95ci": [
+      0.833,
+      0.886
+    ],
+    "brier": 0.1109,
+    "calibration_intercept": 0.322,
+    "calibration_slope": 1.089,
+    "calibration_table": [
+      {
+        "bin": "0.0-0.1",
+        "n": 628,
+        "mean_predicted": 0.0528,
+        "observed_rate": 0.0557
+      },
+      {
+        "bin": "0.1-0.2",
+        "n": 222,
+        "mean_predicted": 0.1426,
+        "observed_rate": 0.1667
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 101,
+        "mean_predicted": 0.2449,
+        "observed_rate": 0.3465
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 68,
+        "mean_predicted": 0.3528,
+        "observed_rate": 0.3382
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 46,
+        "mean_predicted": 0.4461,
+        "observed_rate": 0.413
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 37,
+        "mean_predicted": 0.5491,
+        "observed_rate": 0.7297
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 24,
+        "mean_predicted": 0.6411,
+        "observed_rate": 0.7917
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 29,
+        "mean_predicted": 0.7427,
+        "observed_rate": 0.7586
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 18,
+        "mean_predicted": 0.8556,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 27,
+        "mean_predicted": 0.9564,
+        "observed_rate": 0.9259
+      }
+    ],
+    "comparators_test_auroc": {
+      "saps2": {
+        "name": "SAPS II",
+        "auroc": 0.82,
+        "n": 1200
+      },
+      "apache2": {
+        "name": "APACHE II",
+        "auroc": 0.817,
+        "n": 1200
+      },
+      "sofa": {
+        "name": "SOFA",
+        "auroc": 0.824,
+        "n": 1200
+      },
+      "news2": {
+        "name": "NEWS2",
+        "auroc": 0.792,
+        "n": 1200
+      }
+    },
+    "subgroup_auroc": {
+      "sex": {
+        "M": {
+          "n": 603,
+          "auroc": 0.871
+        },
+        "F": {
+          "n": 597,
+          "auroc": 0.844
+        }
+      },
+      "age": {
+        "50-64": {
+          "n": 411,
+          "auroc": 0.831
+        },
+        "65-79": {
+          "n": 368,
+          "auroc": 0.851
+        },
+        "80+": {
+          "n": 183,
+          "auroc": 0.867
+        },
+        "<50": {
+          "n": 238,
+          "auroc": 0.88
+        }
+      },
+      "ethnicity": {
+        "White": {
+          "n": 713,
+          "auroc": 0.872
+        },
+        "Black": {
+          "n": 190,
+          "auroc": 0.799
+        },
+        "Asian": {
+          "n": 56,
+          "auroc": 0.824
+        },
+        "Other": {
+          "n": 109,
+          "auroc": 0.842
+        },
+        "Hispanic": {
+          "n": 132,
+          "auroc": 0.878
+        }
+      }
+    }
+  },
+  "intended_use": {
+    "intended_use": "Estimate in-hospital mortality risk for adult ICU patients from routinely charted vitals, labs and organ support, to help clinicians recognise patients who need review.",
+    "intended_users": "ICU nurses, intensivists, rapid-response teams.",
+    "population": "Adults (18+) in intensive care.",
+    "not_for": "Children; patients outside ICU; triage of admission or withdrawal-of-care decisions; use as the sole basis for any treatment decision."
+  },
+  "notes": [
+    "DEMONSTRATION ARTIFACT trained on a synthetic cohort. It shows the pipeline working end to end and has no clinical validity. Retrain on real ICU data (MIMIC-IV, eICU or local data) and validate externally before any clinical use."
+  ],
+  "sha256": "4ddf77018b13d8f8caeeeea0925e74165615e9a9e8cc098c645e4172393dadd3"
+}

@@ -1,0 +1,81 @@
+# ICU-MP 2.0: a complete stack for integration testing and pilot sites.
+#
+#   cp ../backend/icump.env.example icump.env    # then edit it
+#   docker compose up -d                        # ICU-MP + PostgreSQL
+#   docker compose --profile sandbox up -d      # also a stand-in EHR: FHIR R4 server + SMART launcher
+#
+# Host ports can be moved when they are already in use on the machine:
+#   ICUMP_HTTP_PORT (8054), FHIR_SANDBOX_PORT (8080), SMART_LAUNCHER_PORT (8090)
+#
+# ICU-MP listens on 8054 (HTTP) and, if HL7_MLLP_PORT is set, 2575 (MLLP). In a hospital it
+# sits behind the institution's TLS reverse proxy and interface engine; see docs/DEPLOYMENT.md.
+
+name: icu-mp
+
+services:
+  icu-mp:
+    build: { context: .., dockerfile: Dockerfile }
+    image: icu-mp:2.0.0
+    restart: unless-stopped
+    env_file: icump.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://icump:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/icump
+    ports:
+      - "127.0.0.1:${ICUMP_HTTP_PORT:-8054}:8054"   # publish only to the host; the reverse proxy terminates TLS
+      - "2575:2575"             # HL7 v2 MLLP from the interface engine (enable TLS for untrusted networks)
+    volumes:
+      - icump-data:/app/backend/data
+      - ./secrets:/run/secrets/icump:ro   # FHIR client private key, MLLP TLS cert/key
+      - ./models:/models:ro               # the locally validated model artifact (MODEL_PATH)
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: icump
+      POSTGRES_USER: icump
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U icump -d icump"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Stand-in EHR for integration tests only: an open FHIR R4 server with no authentication.
+  # Never put real patient data in it. Pin the image by digest when you record a validation run.
+  fhir:
+    profiles: [sandbox]
+    image: hapiproject/hapi:v8.12.0-2
+    restart: unless-stopped
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.subscription.resthook_enabled: "true"
+    ports:
+      - "127.0.0.1:${FHIR_SANDBOX_PORT:-8080}:8080"
+
+  # SMART App Launch simulator in front of the sandbox FHIR server. It plays the EHR's
+  # authorization server so the EHR launch (IF-09) can be run end to end:
+  #   node tools/sandbox_seed.mjs  ->  node tools/smart_launch_check.mjs "<url>"
+  # The image publishes only a "latest" tag, so it is pinned by digest.
+  smart-launcher:
+    profiles: [sandbox]
+    image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
+    restart: unless-stopped
+    environment:
+      PORT: "80"
+      FHIR_SERVER_R4: http://fhir:8080/fhir
+    ports:
+      - "127.0.0.1:${SMART_LAUNCHER_PORT:-8090}:80"
+    depends_on: [fhir]
+
+volumes:
+  icump-data:
+  pg-data:
