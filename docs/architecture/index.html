@@ -122,7 +122,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:
 <li>An alert policy with tiers, hysteresis, suppression and escalation</li>
 <li>A missing-data rule: with too few current vital signs the result is "Not assessed", never "no alert", and missing data cannot close an open alert</li>
 <li>SMART authorization, a clinician web app served by the module itself, one container image, and a local sandbox EHR (FHIR server and SMART launcher) with an end-to-end launch test</li>
-<li>A start-up safety gate: in production mode the module will not run with demo data, default secrets, an unpinned model or a model trained on synthetic data</li></ul></div>
+<li>A start-up safety gate: in production mode the module will not run with demo data, default secrets, an unpinned model or a model not validated at the site (synthetic or public demo data)</li></ul></div>
 <div><h3>Kept and promoted</h3><ul>
 <li>The cited scoring engine: NEWS2, qSOFA, SOFA, SIRS, CURB-65, Shock Index, ROX, P/F, KDIGO, APACHE II, SAPS II</li>
 <li>NEWS2 trend and lactate clearance</li>
@@ -180,7 +180,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:
 <li>A predetermined change control plan (FDA final guidance, December 2024) defining which model updates — for example local recalibration — can ship without a new submission.</li>
 <li>A public model card. HTI-5 (final October 2026, effective 28 December 2026) removes the certified-EHR source-attribute requirement, so ICU-MP publishes its own.</li>
 </ul>
-<p class="note"><strong>Status today:</strong> research and decision-support software, not a cleared medical device. The bundled model is trained on a synthetic cohort to show the pipeline working and must be retrained and validated on real ICU data before any clinical use.</p>
+<p class="note"><strong>Status today:</strong> research and decision-support software, not a cleared medical device. The bundled model is trained on about 1,100 stays from a small open ICU demonstration dataset (eICU Demo), with wide uncertainty and no site validation; it must be retrained and validated on local ICU data before any clinical use.</p>
 </div></section>
 
 <section class="band" id="sources" style="background:var(--panel)"><div class="wrap">

@@ -1,238 +1,778 @@
 {
   "model_id": "icu-mp-mortality",
-  "version": "2.0.0-demo",
-  "created": "2026-12-08T21:05:24+00:00",
+  "version": "2.1.0",
+  "created": "2026-12-09T21:14:04+00:00",
   "outcome": "In-hospital mortality",
   "method": "L2-penalised logistic regression on clinically shaped features (missing = normal)",
-  "intercept": -3.58417,
+  "intercept": -3.8249,
   "features": [
     {
       "name": "age_over_60",
-      "coef": 0.28101
+      "coef": 0.406243
     },
     {
       "name": "hr_high",
-      "coef": 0.10583
+      "coef": 0.297447
     },
     {
       "name": "map_low",
-      "coef": -0.090277
+      "coef": 0.050836
     },
     {
       "name": "rr_high",
-      "coef": 0.238004
+      "coef": 0.258817
     },
     {
       "name": "temp_dev",
-      "coef": 0.108138
+      "coef": 0.163211
     },
     {
       "name": "spo2_low",
-      "coef": 0.012884
+      "coef": 0.121747
     },
     {
       "name": "gcs_deficit",
-      "coef": 0.144185
+      "coef": 0.143918
     },
     {
       "name": "lactate",
-      "coef": 0.343969
+      "coef": 0.158933
     },
     {
       "name": "creat_high",
-      "coef": 0.013361
+      "coef": -0.02807
     },
     {
       "name": "bili_high",
-      "coef": 0.679888
+      "coef": 0.051612
     },
     {
       "name": "plt_low",
-      "coef": 0.792535
+      "coef": 0.076833
     },
     {
       "name": "wbc_dev",
-      "coef": 0.148187
+      "coef": 0.099833
     },
     {
       "name": "pf_low",
-      "coef": 0.291295
+      "coef": 0.207832
     },
     {
       "name": "ph_low",
-      "coef": 1.291709
+      "coef": 0.202385
     },
     {
       "name": "bun_high",
-      "coef": 0.278443
+      "coef": 0.115562
     },
     {
       "name": "ventilated",
-      "coef": 0.102943
+      "coef": 0.124412
     },
     {
       "name": "vasopressors",
-      "coef": 0.166546
+      "coef": 0.133959
     }
   ],
   "training": {
-    "source": "synthetic cohort (services/synthetic_cohort.py, n=6000, seed=2026)",
-    "synthetic": true,
-    "n": 6000,
-    "events": 1191,
-    "seed": 2026
+    "source": "eICU Collaborative Research Database Demo 2.0.1 (landmark24 cohort)",
+    "synthetic": false,
+    "site_validated": false,
+    "n": 1123,
+    "events": 113,
+    "seed": 2026,
+    "view": "landmark24",
+    "datasets": [
+      {
+        "name": "eICU Collaborative Research Database Demo",
+        "version": "2.0.1",
+        "url": "https://physionet.org/content/eicu-crd-demo/2.0.1/",
+        "doi": "10.13026/4mxk-na84",
+        "licence": "Open Data Commons Open Database License (ODbL) v1.0"
+      },
+      {
+        "name": "MIMIC-IV Clinical Database Demo",
+        "version": "2.2",
+        "url": "https://physionet.org/content/mimic-iv-demo/2.2/",
+        "doi": "10.13026/dp1f-ex47",
+        "licence": "Open Data Commons Open Database License (ODbL) v1.0"
+      }
+    ]
   },
   "metrics": {
-    "split": {
-      "train": 3600,
-      "validation": 1200,
-      "test": 1200
-    },
-    "events_test": 260,
-    "l2_selected": 0.1,
-    "auroc": 0.857,
-    "auroc_95ci": [
-      0.833,
-      0.886
+    "design": "10 x repeated stratified 5-fold cross-validation, all patients scored out-of-fold; the L2 penalty is chosen by inner 3-fold CV inside every training fold (nested). Intervals: percentile bootstrap over patients (400 resamples), so they include cohort sampling variability. The shipped coefficients are refit on all 1123 patients with L2 = 30 (the penalty chosen most often).",
+    "view": "landmark24",
+    "l2_selected": 30.0,
+    "l2_chosen_per_fold": [
+      10.0,
+      30.0,
+      100.0
     ],
-    "brier": 0.1109,
-    "calibration_intercept": 0.322,
-    "calibration_slope": 1.089,
+    "cohort": {
+      "file": "eicu_landmark24.csv",
+      "n": 1123,
+      "events": 113,
+      "event_rate": 0.1006,
+      "features": 17,
+      "events_per_feature": 6.6,
+      "missing_fraction_by_feature": {
+        "age_over_60": 0.0,
+        "hr_high": 0.004,
+        "map_low": 0.013,
+        "rr_high": 0.094,
+        "temp_dev": 0.294,
+        "spo2_low": 0.039,
+        "gcs_deficit": 0.357,
+        "lactate": 0.758,
+        "creat_high": 0.087,
+        "bili_high": 0.561,
+        "plt_low": 0.144,
+        "wbc_dev": 0.134,
+        "pf_low": 0.871,
+        "ph_low": 0.674,
+        "bun_high": 0.087,
+        "ventilated": 0.0,
+        "vasopressors": 0.0
+      },
+      "cohort": {
+        "all_unit_stays": 2520,
+        "after_first_icu_stay_of_hospital_stay": 2119,
+        "after_adult_18plus": 2111,
+        "after_first_hospital_stay_per_patient": 1793,
+        "after_known_hospital_outcome": 1770,
+        "after_still_in_icu_at_24h": 1187,
+        "after_at_least_3_core_vitals_current_at_24h": 1123,
+        "final_stays": 1123,
+        "final_deaths": 113
+      },
+      "missing_fraction": {
+        "age": 0.0,
+        "heart_rate_max": 0.004,
+        "resp_rate_max": 0.094,
+        "sbp_min": 0.013,
+        "dbp_min": 0.013,
+        "mbp_min": 0.013,
+        "temperature_min": 0.294,
+        "temperature_max": 0.294,
+        "spo2_min": 0.039,
+        "gcs_min": 0.357,
+        "wbc_min": 1.0,
+        "wbc_max": 0.134,
+        "platelets_min": 0.144,
+        "bilirubin_max": 0.561,
+        "creatinine_max": 0.087,
+        "bun_max": 0.087,
+        "sodium_min": 0.084,
+        "sodium_max": 0.084,
+        "potassium_min": 0.092,
+        "potassium_max": 0.092,
+        "bicarbonate_min": 0.145,
+        "hematocrit_min": 0.117,
+        "pco2_max": 0.676,
+        "ph_min": 0.674,
+        "lactate_max": 0.758,
+        "po2_min": 0.672,
+        "fio2_max": 0.803
+      }
+    },
+    "auroc": 0.832,
+    "auroc_95ci": [
+      0.799,
+      0.867
+    ],
+    "brier": 0.0741,
+    "calibration_intercept": 0.051,
+    "calibration_slope": 1.029,
+    "internal": {
+      "auroc": {
+        "value": 0.832,
+        "lo": 0.799,
+        "hi": 0.867
+      },
+      "brier": {
+        "value": 0.074,
+        "lo": 0.063,
+        "hi": 0.086
+      },
+      "calibration_intercept": {
+        "value": 0.051,
+        "lo": -0.382,
+        "hi": 0.502
+      },
+      "calibration_slope": {
+        "value": 1.029,
+        "lo": 0.885,
+        "hi": 1.24
+      }
+    },
+    "synthetic_baseline": {
+      "version": "2.0.0-demo",
+      "sha256": "4ddf77018b13d8f8caeeeea0925e74165615e9a9e8cc098c645e4172393dadd3",
+      "same_patients": {
+        "auroc": {
+          "value": 0.809,
+          "lo": 0.773,
+          "hi": 0.844
+        },
+        "brier": {
+          "value": 0.105,
+          "lo": 0.092,
+          "hi": 0.117
+        },
+        "calibration_intercept": {
+          "value": -1.635,
+          "lo": -1.921,
+          "hi": -1.378
+        },
+        "calibration_slope": {
+          "value": 0.423,
+          "lo": 0.302,
+          "hi": 0.556
+        }
+      },
+      "paired_difference_real_minus_synthetic": {
+        "auroc": {
+          "value": 0.023,
+          "lo": -0.003,
+          "hi": 0.047
+        },
+        "brier": {
+          "value": -0.031,
+          "lo": -0.042,
+          "hi": -0.02
+        },
+        "expected_calibration_error": {
+          "value": -0.077,
+          "lo": -0.09,
+          "hi": -0.049
+        }
+      }
+    },
     "calibration_table": [
       {
         "bin": "0.0-0.1",
-        "n": 628,
-        "mean_predicted": 0.0528,
-        "observed_rate": 0.0557
+        "n": 817,
+        "mean_predicted": 0.0424,
+        "observed_rate": 0.0416
       },
       {
         "bin": "0.1-0.2",
-        "n": 222,
-        "mean_predicted": 0.1426,
-        "observed_rate": 0.1667
+        "n": 167,
+        "mean_predicted": 0.1407,
+        "observed_rate": 0.1557
       },
       {
         "bin": "0.2-0.3",
-        "n": 101,
-        "mean_predicted": 0.2449,
-        "observed_rate": 0.3465
+        "n": 53,
+        "mean_predicted": 0.2409,
+        "observed_rate": 0.2453
       },
       {
         "bin": "0.3-0.4",
-        "n": 68,
-        "mean_predicted": 0.3528,
-        "observed_rate": 0.3382
+        "n": 34,
+        "mean_predicted": 0.3505,
+        "observed_rate": 0.3529
       },
       {
         "bin": "0.4-0.5",
-        "n": 46,
-        "mean_predicted": 0.4461,
-        "observed_rate": 0.413
+        "n": 15,
+        "mean_predicted": 0.4527,
+        "observed_rate": 0.6
       },
       {
         "bin": "0.5-0.6",
-        "n": 37,
-        "mean_predicted": 0.5491,
-        "observed_rate": 0.7297
+        "n": 19,
+        "mean_predicted": 0.5401,
+        "observed_rate": 0.4211
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 6,
+        "mean_predicted": 0.6503,
+        "observed_rate": 0.6667
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 5,
+        "mean_predicted": 0.7574,
+        "observed_rate": 0.4
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 3,
+        "mean_predicted": 0.8212,
+        "observed_rate": 0.6667
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 4,
+        "mean_predicted": 0.9703,
+        "observed_rate": 0.75
+      }
+    ],
+    "calibration_table_synthetic": [
+      {
+        "bin": "0.0-0.1",
+        "n": 636,
+        "mean_predicted": 0.0479,
+        "observed_rate": 0.0346
+      },
+      {
+        "bin": "0.1-0.2",
+        "n": 192,
+        "mean_predicted": 0.139,
+        "observed_rate": 0.0833
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 74,
+        "mean_predicted": 0.2393,
+        "observed_rate": 0.1892
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 49,
+        "mean_predicted": 0.3482,
+        "observed_rate": 0.1837
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 38,
+        "mean_predicted": 0.4562,
+        "observed_rate": 0.1579
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 31,
+        "mean_predicted": 0.5495,
+        "observed_rate": 0.1935
       },
       {
         "bin": "0.6-0.7",
         "n": 24,
-        "mean_predicted": 0.6411,
-        "observed_rate": 0.7917
+        "mean_predicted": 0.6561,
+        "observed_rate": 0.3333
       },
       {
         "bin": "0.7-0.8",
-        "n": 29,
-        "mean_predicted": 0.7427,
-        "observed_rate": 0.7586
+        "n": 19,
+        "mean_predicted": 0.7502,
+        "observed_rate": 0.2632
       },
       {
         "bin": "0.8-0.9",
-        "n": 18,
-        "mean_predicted": 0.8556,
-        "observed_rate": 1.0
+        "n": 15,
+        "mean_predicted": 0.8444,
+        "observed_rate": 0.2667
       },
       {
         "bin": "0.9-1.0",
-        "n": 27,
-        "mean_predicted": 0.9564,
-        "observed_rate": 0.9259
+        "n": 45,
+        "mean_predicted": 0.9738,
+        "observed_rate": 0.5111
       }
     ],
-    "comparators_test_auroc": {
+    "comparators_auroc": {
       "saps2": {
         "name": "SAPS II",
-        "auroc": 0.82,
-        "n": 1200
+        "n": 722,
+        "events": 80,
+        "auroc": 0.809,
+        "auroc_95ci": [
+          0.762,
+          0.851
+        ]
       },
       "apache2": {
         "name": "APACHE II",
-        "auroc": 0.817,
-        "n": 1200
+        "n": 722,
+        "events": 80,
+        "auroc": 0.804,
+        "auroc_95ci": [
+          0.756,
+          0.849
+        ]
       },
       "sofa": {
         "name": "SOFA",
-        "auroc": 0.824,
-        "n": 1200
+        "n": 1121,
+        "events": 113,
+        "auroc": 0.745,
+        "auroc_95ci": [
+          0.689,
+          0.794
+        ]
       },
       "news2": {
         "name": "NEWS2",
-        "auroc": 0.792,
-        "n": 1200
+        "n": 685,
+        "events": 80,
+        "auroc": 0.778,
+        "auroc_95ci": [
+          0.725,
+          0.835
+        ]
       }
     },
     "subgroup_auroc": {
       "sex": {
-        "M": {
-          "n": 603,
-          "auroc": 0.871
-        },
         "F": {
-          "n": 597,
-          "auroc": 0.844
+          "n": 456,
+          "events": 48,
+          "auroc": 0.837
+        },
+        "M": {
+          "n": 667,
+          "events": 65,
+          "auroc": 0.824
         }
       },
       "age": {
         "50-64": {
-          "n": 411,
-          "auroc": 0.831
+          "n": 297,
+          "events": 19,
+          "auroc": 0.878
         },
         "65-79": {
-          "n": 368,
-          "auroc": 0.851
-        },
-        "80+": {
-          "n": 183,
-          "auroc": 0.867
+          "n": 407,
+          "events": 46,
+          "auroc": 0.76
         },
         "<50": {
-          "n": 238,
-          "auroc": 0.88
+          "n": 191,
+          "events": 7,
+          "auroc": 0.955
+        },
+        "80+": {
+          "n": 228,
+          "events": 41,
+          "auroc": 0.735
         }
       },
       "ethnicity": {
         "White": {
-          "n": 713,
-          "auroc": 0.872
+          "n": 880,
+          "events": 92,
+          "auroc": 0.823
         },
         "Black": {
-          "n": 190,
-          "auroc": 0.799
+          "n": 99,
+          "events": 5,
+          "auroc": 0.845
         },
         "Asian": {
-          "n": 56,
-          "auroc": 0.824
+          "n": 18,
+          "events": 3,
+          "auroc": 0.8
         },
         "Other": {
-          "n": 109,
-          "auroc": 0.842
+          "n": 7,
+          "events": 0,
+          "auroc": null
+        },
+        "Unknown": {
+          "n": 59,
+          "events": 8,
+          "auroc": 0.797
         },
         "Hispanic": {
-          "n": 132,
-          "auroc": 0.878
+          "n": 60,
+          "events": 5,
+          "auroc": 0.967
         }
       }
+    },
+    "alert_tiers": {
+      "real_model_out_of_fold": {
+        "bands": [
+          {
+            "tier_from_mortality_estimate": "none",
+            "range": "0.00-0.15",
+            "n": 919,
+            "share": 0.818,
+            "observed_mortality": 0.051
+          },
+          {
+            "tier_from_mortality_estimate": "watch",
+            "range": "0.15-0.30",
+            "n": 118,
+            "share": 0.105,
+            "observed_mortality": 0.22
+          },
+          {
+            "tier_from_mortality_estimate": "urgent",
+            "range": "0.30-0.50",
+            "n": 49,
+            "share": 0.044,
+            "observed_mortality": 0.429
+          },
+          {
+            "tier_from_mortality_estimate": "emergency",
+            "range": "0.50-1.00",
+            "n": 37,
+            "share": 0.033,
+            "observed_mortality": 0.514
+          }
+        ],
+        "at_or_above": {
+          "watch": {
+            "flagged_share": 0.182,
+            "sensitivity": 0.584,
+            "ppv": 0.324
+          },
+          "urgent": {
+            "flagged_share": 0.077,
+            "sensitivity": 0.354,
+            "ppv": 0.465
+          },
+          "emergency": {
+            "flagged_share": 0.033,
+            "sensitivity": 0.168,
+            "ppv": 0.514
+          }
+        }
+      },
+      "synthetic_model": {
+        "bands": [
+          {
+            "tier_from_mortality_estimate": "none",
+            "range": "0.00-0.15",
+            "n": 762,
+            "share": 0.679,
+            "observed_mortality": 0.037
+          },
+          {
+            "tier_from_mortality_estimate": "watch",
+            "range": "0.15-0.30",
+            "n": 140,
+            "share": 0.125,
+            "observed_mortality": 0.171
+          },
+          {
+            "tier_from_mortality_estimate": "urgent",
+            "range": "0.30-0.50",
+            "n": 87,
+            "share": 0.077,
+            "observed_mortality": 0.172
+          },
+          {
+            "tier_from_mortality_estimate": "emergency",
+            "range": "0.50-1.00",
+            "n": 134,
+            "share": 0.119,
+            "observed_mortality": 0.343
+          }
+        ],
+        "at_or_above": {
+          "watch": {
+            "flagged_share": 0.321,
+            "sensitivity": 0.752,
+            "ppv": 0.235
+          },
+          "urgent": {
+            "flagged_share": 0.197,
+            "sensitivity": 0.54,
+            "ppv": 0.276
+          },
+          "emergency": {
+            "flagged_share": 0.119,
+            "sensitivity": 0.407,
+            "ppv": 0.343
+          }
+        }
+      }
+    },
+    "policy_tiers": {
+      "rules_only": {
+        "tiers": {
+          "none": {
+            "n": 372,
+            "share": 0.331,
+            "observed_mortality": 0.051
+          },
+          "watch": {
+            "n": 216,
+            "share": 0.192,
+            "observed_mortality": 0.051
+          },
+          "urgent": {
+            "n": 382,
+            "share": 0.34,
+            "observed_mortality": 0.094
+          },
+          "emergency": {
+            "n": 153,
+            "share": 0.136,
+            "observed_mortality": 0.307
+          }
+        },
+        "pageable": {
+          "share": 0.476,
+          "sensitivity": 0.735,
+          "ppv": 0.155
+        },
+        "emergency": {
+          "share": 0.136,
+          "sensitivity": 0.416,
+          "ppv": 0.307
+        }
+      },
+      "synthetic_model": {
+        "tiers": {
+          "none": {
+            "n": 323,
+            "share": 0.288,
+            "observed_mortality": 0.037
+          },
+          "watch": {
+            "n": 216,
+            "share": 0.192,
+            "observed_mortality": 0.056
+          },
+          "urgent": {
+            "n": 346,
+            "share": 0.308,
+            "observed_mortality": 0.061
+          },
+          "emergency": {
+            "n": 238,
+            "share": 0.212,
+            "observed_mortality": 0.286
+          }
+        },
+        "pageable": {
+          "share": 0.52,
+          "sensitivity": 0.788,
+          "ppv": 0.152
+        },
+        "emergency": {
+          "share": 0.212,
+          "sensitivity": 0.602,
+          "ppv": 0.286
+        }
+      },
+      "real_model_out_of_fold": {
+        "tiers": {
+          "none": {
+            "n": 360,
+            "share": 0.321,
+            "observed_mortality": 0.039
+          },
+          "watch": {
+            "n": 220,
+            "share": 0.196,
+            "observed_mortality": 0.055
+          },
+          "urgent": {
+            "n": 375,
+            "share": 0.334,
+            "observed_mortality": 0.088
+          },
+          "emergency": {
+            "n": 168,
+            "share": 0.15,
+            "observed_mortality": 0.321
+          }
+        },
+        "pageable": {
+          "share": 0.484,
+          "sensitivity": 0.77,
+          "ppv": 0.16
+        },
+        "emergency": {
+          "share": 0.15,
+          "sensitivity": 0.478,
+          "ppv": 0.321
+        }
+      }
+    },
+    "external_validation": {
+      "n": 85,
+      "events": 7,
+      "source": "MIMIC-IV Clinical Database Demo 2.2",
+      "real_model": {
+        "auroc": {
+          "value": 0.896,
+          "lo": 0.78,
+          "hi": 0.983
+        },
+        "brier": {
+          "value": 0.078,
+          "lo": 0.048,
+          "hi": 0.114
+        },
+        "calibration_intercept": {
+          "value": -1.513,
+          "lo": -3.12,
+          "hi": -0.367
+        },
+        "calibration_slope": {
+          "value": 0.938,
+          "lo": 0.483,
+          "hi": 2.189
+        }
+      },
+      "synthetic_model": {
+        "auroc": {
+          "value": 0.83,
+          "lo": 0.655,
+          "hi": 0.97
+        },
+        "brier": {
+          "value": 0.187,
+          "lo": 0.127,
+          "hi": 0.248
+        },
+        "calibration_intercept": {
+          "value": -2.716,
+          "lo": -4.341,
+          "hi": -1.928
+        },
+        "calibration_slope": {
+          "value": 0.237,
+          "lo": 0.095,
+          "hi": 0.654
+        }
+      },
+      "auroc_difference_real_minus_synthetic": {
+        "value": 0.066,
+        "lo": 0.0,
+        "hi": 0.137
+      },
+      "comparators": {
+        "saps2": {
+          "name": "SAPS II",
+          "n": 85,
+          "events": 7,
+          "auroc": 0.86,
+          "auroc_95ci": [
+            0.724,
+            0.963
+          ]
+        },
+        "apache2": {
+          "name": "APACHE II",
+          "n": 85,
+          "events": 7,
+          "auroc": 0.887,
+          "auroc_95ci": [
+            0.751,
+            0.994
+          ]
+        }
+      },
+      "mean_predicted": {
+        "real_model": 0.199,
+        "synthetic_model": 0.35,
+        "observed": 0.082
+      }
+    },
+    "promotion_rule": {
+      "discrimination_at_least_as_good": true,
+      "calibration_clearly_not_worse": true,
+      "auroc_noninferiority_margin": -0.02,
+      "note": "Evaluated on the same real patients; the real-data model is scored out-of-fold, the synthetic-trained model has never seen these patients. Feature-handling parity and alert-tier analysis are separate checks."
     }
   },
   "intended_use": {
@@ -242,7 +782,7 @@
     "not_for": "Children; patients outside ICU; triage of admission or withdrawal-of-care decisions; use as the sole basis for any treatment decision."
   },
   "notes": [
-    "DEMONSTRATION ARTIFACT trained on a synthetic cohort. It shows the pipeline working end to end and has no clinical validity. Retrain on real ICU data (MIMIC-IV, eICU or local data) and validate externally before any clinical use."
+    "TRAINED ON A SMALL OPEN DEMO DATASET (eICU-CRD demo, ~1,100 adult ICU stays, 2014-2015, US). Not clinically validated and not a cleared medical device. Not for clinical use."
   ],
-  "sha256": "4ddf77018b13d8f8caeeeea0925e74165615e9a9e8cc098c645e4172393dadd3"
+  "sha256": "c0d590df4602ce98afd1ea8cf7d7c1fbe4e058f5e723e66d2a606970b74c04ea"
 }

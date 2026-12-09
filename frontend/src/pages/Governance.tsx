@@ -115,8 +115,9 @@ export default function Governance({ summary }: { summary: Summary | null }) {
             <div className="text-sm space-y-2">
               <p><span className="font-medium">{card.data.model_id} {card.data.version}</span> · {card.data.method}. Outcome: {card.data.outcome}.</p>
               <p>Training data: {card.data.training.source}. Events {card.data.training.events} of {card.data.training.n}.</p>
-              <p>Held-out AUROC <span className="num font-medium">{num(card.data.metrics.auroc, 3)}</span> (95% CI {num(card.data.metrics.auroc_95ci[0], 3)}–{num(card.data.metrics.auroc_95ci[1], 3)}),
+              <p>Out-of-sample AUROC <span className="num font-medium">{num(card.data.metrics.auroc, 3)}</span> (95% CI {num(card.data.metrics.auroc_95ci[0], 3)}–{num(card.data.metrics.auroc_95ci[1], 3)}),
                 Brier {num(card.data.metrics.brier, 3)}, calibration slope {num(card.data.metrics.calibration_slope, 2)}, intercept {num(card.data.metrics.calibration_intercept, 2)}.</p>
+              {card.data.notes?.map(n => <p key={n} className="text-xs font-medium text-[#8a5a00]">{n}</p>)}
               <p className="text-xs muted">Full card: <a className="text-brand-dark underline" href="/api/v1/model/card">/api/v1/model/card</a> (JSON) and docs/MODEL_CARD.md.</p>
             </div>
           )}

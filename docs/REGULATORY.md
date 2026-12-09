@@ -10,8 +10,13 @@ for example through an FDA Q-Submission.
 
 ICU-MP 2.0 is research and decision-support software. **It is not a cleared or certified
 medical device**, and it must not drive patient care until the steps below are complete. The
-bundled model artifact (`2.0.0-demo`) is trained on a synthetic cohort. The service refuses to
-load it in production mode.
+bundled model artifact (`2.1.0`) is trained on about 1,100 real adult ICU stays from the open eICU
+Collaborative Research Database Demo (US, 2014 to 2015; 113 deaths), and only demonstrated on 85 stays
+(7 deaths) of the open MIMIC-IV demo. That is a small, old, non-random subset, the estimates are
+imprecise, and its calibration did not transport to the second dataset. It has no site, prospective or
+silent-mode validation, so it supports no performance claim. The service refuses to load it in production
+mode (`training.site_validated` is false), as it did the earlier synthetic-trained `2.0.0-demo`. Details,
+data licences and limits: [REAL_DATA_MODEL.md](REAL_DATA_MODEL.md).
 
 ## Intended use (draft)
 

@@ -49,7 +49,8 @@ When `AUTH_MODE=oidc`, the service **refuses to start** if any of the following 
 - `SUBSCRIPTION_SECRET` is the default or shorter than 16 characters;
 - no identity provider is configured;
 - the model is not pinned by `MODEL_SHA256`;
-- the loaded model was trained on synthetic data.
+- the loaded model was trained on synthetic data, or on public demo data and has not been validated at this site
+  (`training.site_validated` false; the bundled models are both of these kinds).
 
 These checks are deliberate. A misconfiguration fails loudly at start-up, not silently on a ward.
 
