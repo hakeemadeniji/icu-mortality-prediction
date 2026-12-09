@@ -45,7 +45,29 @@ async function ehrFetch(url: string, init: RequestInit, what: string): Promise<R
   }
 }
 
-async function discover(iss: string): Promise<{ authorization_endpoint: string; token_endpoint: string; code_challenge_methods_supported?: string[] }> {
+/**
+ * Some EHRs publish resource scopes in `scopes_supported` but only in the SMART v1 spelling
+ * (patient/Observation.read) or as write-capable supersets (patient/Observation.crus), and not
+ * the v2 spelling this app requests (patient/Observation.rs). Oracle Health's provider-persona
+ * discovery document is like that for Patient, Observation, Condition and Encounter. For each
+ * requested resource scope that the EHR does not list, ask for its v1 equivalent when that one is
+ * listed (v1 `.read` = v2 `.rs`). Never widen to a scope that can write; if no equivalent is listed,
+ * keep the request as it is and let the EHR decide. EHRs that list no resource scopes (Epic) are untouched.
+ */
+export function adaptScopes(requested: string, supported?: string[]): { scope: string; changes: string[] } {
+  const listed = new Set(supported ?? [])
+  if (![...listed].some(s => /^(patient|user|system)\//.test(s))) return { scope: requested, changes: [] }
+  const changes: string[] = []
+  const scope = requested.split(/\s+/).filter(Boolean).map(sc => {
+    const m = /^((?:patient|user)\/[A-Za-z]+)\.rs$/.exec(sc)
+    if (!m || listed.has(sc) || !listed.has(`${m[1]}.read`)) return sc
+    changes.push(`${sc} -> ${m[1]}.read`)
+    return `${m[1]}.read`
+  }).join(' ')
+  return { scope, changes }
+}
+
+async function discover(iss: string): Promise<{ authorization_endpoint: string; token_endpoint: string; code_challenge_methods_supported?: string[]; scopes_supported?: string[] }> {
   const res = await ehrFetch(`${iss.replace(/\/$/, '')}/.well-known/smart-configuration`, { headers: { Accept: 'application/json' } }, 'SMART configuration')
   if (!res.ok) throw new Error(`SMART discovery failed at ${iss} (${res.status})`)
   return res.json()
@@ -66,7 +88,7 @@ export async function beginLaunch(params: URLSearchParams, cfg: SmartConfig): Pr
   sessionStorage.setItem(KEY(state), JSON.stringify(pending))
   const q = new URLSearchParams({
     response_type: 'code', client_id: cfg.client_id, redirect_uri: redirectUri,
-    scope: cfg.scope, state, aud: iss, code_challenge: await challenge(verifier), code_challenge_method: 'S256',
+    scope: adaptScopes(cfg.scope, conf.scopes_supported).scope, state, aud: iss, code_challenge: await challenge(verifier), code_challenge_method: 'S256',
   })
   if (launch) q.set('launch', launch)
   return `${conf.authorization_endpoint}?${q}`

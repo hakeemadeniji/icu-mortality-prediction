@@ -10,7 +10,9 @@ open test server such as the HAPI FHIR container in deploy/).
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import logging
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -20,6 +22,14 @@ from typing import Any, Dict, List, Optional
 import httpx
 import jwt
 from cryptography.hazmat.primitives import serialization
+
+log = logging.getLogger("icu_mp.fhir")
+
+# Statuses a vendor returns when it is busy or a gateway in front of it timed out. Observed on the
+# Oracle Health open sandbox: 504 after 55 s on a Condition search. Reads are idempotent, so retry.
+RETRY_STATUS = {429, 502, 503, 504}
+MAX_RETRIES = 2
+MAX_RETRY_WAIT = 10.0
 
 
 def _b64u(n: int) -> str:
@@ -37,9 +47,32 @@ def public_jwks(private_key_path: str, kid: str) -> Dict[str, Any]:
                       "n": _b64u(pub.n), "e": _b64u(pub.e)}]}
 
 
+def _retry_wait(r: httpx.Response, attempt: int) -> float:
+    try:
+        return max(0.0, min(float(r.headers.get("Retry-After", "")), MAX_RETRY_WAIT))
+    except ValueError:
+        return min(2.0 ** attempt, MAX_RETRY_WAIT)
+
+
+def _outcome_text(r: httpx.Response) -> str:
+    """First OperationOutcome issue text (``details.text`` or ``diagnostics``), else a short body excerpt."""
+    try:
+        b = r.json()
+        if isinstance(b, dict) and b.get("resourceType") == "OperationOutcome":
+            for i in b.get("issue") or []:
+                t = (i.get("details") or {}).get("text") or i.get("diagnostics")
+                if t:
+                    return str(t)[:300]
+        if isinstance(b, dict) and b.get("message"):   # Oracle Health's gateway answers {"code":401,"message":...}
+            return str(b["message"])[:300]
+    except ValueError:
+        pass
+    return (r.text or "")[:200]
+
+
 class FhirClient:
     def __init__(self, base_url: str, *, client_id: str = "", private_key_path: str = "", kid: str = "",
-                 scopes: str = "", timeout: float = 15.0):
+                 scopes: str = "", timeout: float = 30.0):
         self.base = base_url.rstrip("/")
         self.client_id, self.kid, self.scopes = client_id, kid, scopes
         self._key = Path(private_key_path).read_bytes() if private_key_path else None
@@ -81,24 +114,46 @@ class FhirClient:
         return {"Authorization": f"Bearer {self._token}"}
 
     # -- REST ----------------------------------------------------------------------
+    async def _get(self, url: str, params: Optional[Dict[str, Any]] = None) -> httpx.Response:
+        """GET with a bounded retry on 429/502/503/504 and on timeouts (honours Retry-After).
+
+        A failure raises ``httpx.HTTPStatusError`` whose message carries the server's
+        OperationOutcome text, so the review queue shows why a vendor refused.
+        """
+        for attempt in range(MAX_RETRIES + 1):
+            try:
+                r = await self.http.get(url, params=params, headers=await self._headers())
+            except httpx.TimeoutException:
+                if attempt == MAX_RETRIES:
+                    raise
+                await asyncio.sleep(min(2.0 ** attempt, MAX_RETRY_WAIT))
+                continue
+            if r.status_code in RETRY_STATUS and attempt < MAX_RETRIES:
+                await asyncio.sleep(_retry_wait(r, attempt))
+                continue
+            if r.is_error:
+                raise httpx.HTTPStatusError(f"{r.status_code} from {r.request.url.path}: {_outcome_text(r)}",
+                                            request=r.request, response=r)
+            return r
+        raise RuntimeError("unreachable")  # pragma: no cover
+
     async def read(self, ref: str) -> Dict[str, Any]:
-        r = await self.http.get(f"{self.base}/{ref}", headers=await self._headers())
-        r.raise_for_status()
-        return r.json()
+        return (await self._get(f"{self.base}/{ref}")).json()
 
     async def search(self, rtype: str, params: Dict[str, Any], max_pages: int = 10) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         url: Optional[str] = f"{self.base}/{rtype}"
         p: Optional[Dict[str, Any]] = params
-        for _ in range(max_pages):
-            r = await self.http.get(url, params=p, headers=await self._headers())
-            r.raise_for_status()
-            b = r.json()
+        for page in range(max_pages):
+            b = (await self._get(url, p)).json()
             out += [e["resource"] for e in b.get("entry", []) if e.get("resource", {}).get("resourceType") == rtype]
             url = next((l["url"] for l in b.get("link", []) if l.get("relation") == "next"), None)
             p = None
             if not url:
                 break
+            if page == max_pages - 1:
+                # Vendors return newest first, so the pages dropped here are the oldest.
+                log.warning("FHIR search %s stopped after %d pages; older results were not read", rtype, max_pages)
         return out
 
     async def transaction(self, bundle: Dict[str, Any]) -> Dict[str, Any]:
@@ -113,15 +168,15 @@ class FhirClient:
         r.raise_for_status()
         return r.json()
 
-    async def patient_context(self, patient_id: str, hours: int = 24) -> List[Dict[str, Any]]:
+    async def patient_context(self, patient_id: str, hours: int = 24, max_pages: int = 10) -> List[Dict[str, Any]]:
         """Everything the pipeline needs for one patient (US Core searches)."""
         since = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
         pid = patient_id.split("/")[-1]
         res: List[Dict[str, Any]] = [await self.read(f"Patient/{pid}")]
         for cat in ("vital-signs", "laboratory"):
             res += await self.search("Observation", {"patient": pid, "category": cat, "date": f"ge{since}",
-                                                     "_count": 200})
-        res += await self.search("Condition", {"patient": pid, "clinical-status": "active", "_count": 100})
+                                                     "_count": 200}, max_pages)
+        res += await self.search("Condition", {"patient": pid, "clinical-status": "active", "_count": 100}, max_pages)
         res += await self.search("MedicationAdministration", {"patient": pid, "effective-time": f"ge{since}",
-                                                               "_count": 100})
+                                                               "_count": 100}, max_pages)
         return res

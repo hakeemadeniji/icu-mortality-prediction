@@ -324,7 +324,12 @@ def snapshot_from_bundle(bundle: Any, as_of: Optional[datetime] = None, **kw):
     g = split_bundle(bundle)
     q = Quality()
     ms = measurements_from_observations(g.get("Observation", []), q)
-    as_of = as_of or max([m.at for m in ms], default=datetime.now(timezone.utc))
+    if as_of is None:
+        # Never later than now: vendor sandboxes (and mis-keyed charts) contain future-dated
+        # observations (Oracle Health's open sandbox has some in 2029 and 2099); taking the maximum
+        # unclamped moved "now" into the future and made every real vital sign stale.
+        now = datetime.now(timezone.utc)
+        as_of = min(max([m.at for m in ms if m.at <= now + timedelta(minutes=5)], default=now), now)
     patient = (g.get("Patient") or [None])[0]
     snap, basis, q = build_snapshot(
         ms, as_of, patient=patient, conditions=g.get("Condition", []),

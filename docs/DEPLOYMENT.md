@@ -180,7 +180,7 @@ The first command starts the FHIR server and the launcher. The second loads a sy
 deteriorating patient and prints the launch URL. The third drives a headless browser through
 launch, sign-in, token exchange, chart reads and evaluation, then reports every request and saves a
 screenshot. It exits 0 only when the app shows a result. The same check works against the EHR
-vendor's sandbox: pass it the launch URL that the EHR produces. Because the sandbox speaks plain
+vendor's sandbox once the app is registered (see [VENDOR_EHR.md](VENDOR_EHR.md)): pass it the launch URL that the EHR produces. A vendor sandbox usually shows a login page, where the headless check stops. Because the sandbox speaks plain
 HTTP, ICU-MP must run with `AUTH_MODE=dev` for this test; in production the app connects only to
 HTTPS EHRs. Move host ports with `FHIR_SANDBOX_PORT`, `SMART_LAUNCHER_PORT` and `ICUMP_HTTP_PORT`.
 

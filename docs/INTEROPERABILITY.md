@@ -67,7 +67,9 @@ the review queue.
 The service discovers the token endpoint from `{FHIR_BASE_URL}/.well-known/smart-configuration`.
 It authenticates with an RS384-signed client assertion (`kid` = `FHIR_KEY_ID`), and serves the
 public key at `/.well-known/jwks.json`. Tokens are cached until shortly before they expire.
-Search results are followed through `next` links.
+Search results are followed through `next` links, up to 10 pages per search (a warning is logged if more
+remain; vendors return the newest first). Requests time out after 30 s and are retried twice on 429, 502, 503, 504
+and timeouts, honouring `Retry-After`. A failed read raises the server's own OperationOutcome text.
 
 Per patient it reads:
 - `Patient/{id}`;
@@ -81,7 +83,9 @@ Per patient it reads:
 - Blood-pressure panels (`85354-9`, `55284-4`) are split into their systolic and diastolic components.
 
 **Snapshot rules:**
-- Vitals: the latest value, if it is no older than `VITALS_STALE_HOURS` (4 h).
+- Vitals: the latest value, if it is no older than `VITALS_STALE_HOURS` (4 h) as of now. Live evaluation
+  (`/fhir/evaluate`, CDS Hooks, the SMART app) is always as of now, never as of the newest chart entry, and
+  future-dated observations are ignored.
 - Labs: the worst value within `LABS_WINDOW_HOURS` (24 h), for SOFA and APACHE II.
 - Urine output: summed only when the observations cover at least 20 h of the day.
 
@@ -141,7 +145,12 @@ sandbox at `launch.smarthealthit.org` (a patient with no current data, which giv
 assessed"), and the local sandbox in `deploy/docker-compose.yml` (a synthetic deteriorating
 patient, which gives an emergency assessment whose inputs each cite their source Observation).
 `deploy/tools/smart_launch_check.mjs` repeats this check, and CI runs it on every pull request.
-It has not yet been run against a vendor EHR (Epic, Oracle Health); that is a site integration step.
+It has **not** been run against a vendor EHR (Epic, Oracle Health): that needs an app registered under a vendor developer
+account. What can be checked without one has been: the FHIR read, mapping and evaluation path against Oracle Health's
+open sandbox, and both vendors' discovery documents. See [VENDOR_EHR.md](VENDOR_EHR.md) for the results, the defects
+found, per-vendor settings and the registration steps. At launch the app compares its scopes with the EHR's
+`scopes_supported` and asks for the SMART v1 `.read` form of a resource scope when only that is listed (Oracle Health lists
+Observation, Patient, Condition and Encounter that way).
 
 ## IF-10: Alarm (IHE ACM PCD-04, `ORU^R40`)
 
@@ -187,7 +196,7 @@ converted is rejected and reported, never guessed.
 | heart_rate | /min | 8867-4 | 147842, MDC_ECG_HEART_RATE, MDC_PULS_OXIM_PULS_RATE, MDC_PULS_RATE |
 | resp_rate | /min | 9279-1 | 151562, MDC_RESP_RATE, MDC_AWAY_RESP_RATE |
 | sbp / dbp / map | mm[Hg] | 8480-6 / 8462-4 / 8478-0 | 150021 / 150022 / 150023; NONINV and ART variants |
-| temperature | Cel | 8310-5 | MDC_TEMP_BODY, MDC_TEMP_CORE, MDC_TEMP_BLD |
+| temperature | Cel | 8310-5, 8331-1 | MDC_TEMP_BODY, MDC_TEMP_CORE, MDC_TEMP_BLD |
 | spo2 | % | 59408-5, 2708-6 | 150456, MDC_PULS_OXIM_SAT_O2 |
 | fio2 | 1 | 3150-0 | MDC_VENT_CONC_AWAY_O2_INSP, MDC_CONC_AWAY_O2_INSP |
 | o2_flow | L/min | 3151-8 | |
