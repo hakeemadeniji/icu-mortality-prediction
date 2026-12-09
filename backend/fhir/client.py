@@ -152,8 +152,10 @@ class FhirClient:
             if not url:
                 break
             if page == max_pages - 1:
-                # Vendors return newest first, so the pages dropped here are the oldest.
-                log.warning("FHIR search %s stopped after %d pages; older results were not read", rtype, max_pages)
+                # Which results are dropped depends on the server's order (no _sort is sent): Oracle
+                # Health documents newest first for Observation; other servers may order differently.
+                log.warning("FHIR search %s stopped after %d pages; the remaining results were not read",
+                            rtype, max_pages)
         return out
 
     async def transaction(self, bundle: Dict[str, Any]) -> Dict[str, Any]:
